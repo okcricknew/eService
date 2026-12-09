@@ -1,21 +1,20 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == 'REPLACE_WITH_ADMIN_UID';
-    }
 
     match /documents/{documentId} {
+      // Uploaded PDF ki details sabhi visitors dekh sakte hain.
       allow read: if true;
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasAll(['title', 'fileName', 'storagePath', 'downloadURL', 'createdAt'])
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.fileName is string
-        && request.resource.data.storagePath is string
-        && request.resource.data.downloadURL is string;
-      allow delete: if isAdmin();
-      allow update: if false;
+
+      // Browser se direct upload, edit aur delete allowed nahi.
+      // Ye operations secure server API se karenge.
+      allow create, update, delete: if false;
+    }
+
+    // Baaki Firestore collections private rahengi.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
