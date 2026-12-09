@@ -1,17 +1,20 @@
 rules_version = '2';
+
 service firebase.storage {
   match /b/{bucket}/o {
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == 'REPLACE_WITH_ADMIN_UID';
-    }
 
     match /pdfs/{documentId}/{fileName} {
+      // PDF files publicly readable rahengi.
       allow read: if true;
-      allow write: if isAdmin()
-        && request.resource != null
-        && request.resource.size < 20 * 1024 * 1024
-        && request.resource.contentType == 'application/pdf';
-      allow delete: if isAdmin();
+
+      // Direct browser upload aur delete blocked.
+      // Secure server API se operations karenge.
+      allow write: if false;
+    }
+
+    // Baaki storage files private rahengi.
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
