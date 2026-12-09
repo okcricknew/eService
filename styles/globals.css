@@ -1,66 +1,468 @@
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #222; background: #fff; }
-button, input { font: inherit; }
-a { color: #1769aa; }
-.page-shell { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 38px 0 24px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 34px; }
-h1 { font-size: 29px; font-weight: 400; margin: 0 0 7px; }
-.subtitle { color: #666; margin: 0; font-size: 14px; }
-.admin-link { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #333; border-radius: 5px; padding: 10px 17px; background: white; color: #222; text-decoration: none; cursor: pointer; }
-.public-section h2 { font-size: 22px; font-weight: 400; margin: 0 0 24px; }
-.upload-panel { border: 1px solid #777; border-radius: 10px; padding: 30px 32px; margin-bottom: 54px; display: flex; flex-direction: column; gap: 10px; }
-.upload-panel label, .auth-card label { font-size: 16px; margin-top: 4px; }
-.upload-panel input:not([type=file]), .auth-card input { width: 100%; height: 49px; border: 1px solid #777; border-radius: 6px; padding: 0 14px; margin-bottom: 12px; background: white; }
-.upload-panel input[type=file] { width: 100%; min-height: 52px; border: 1px solid #777; border-radius: 6px; padding: 9px; background: #fff; margin-bottom: 5px; }
-.hint { color: #b42332; margin: 0 0 10px; font-size: 14px; }
-.primary-button { display: inline-flex; align-items: center; justify-content: center; width: fit-content; border: 0; border-radius: 5px; background: #050505; color: #fff; padding: 14px 20px; cursor: pointer; text-decoration: none; }
-.primary-button:disabled { opacity: .55; cursor: not-allowed; }
-.certificate-list { display: flex; flex-direction: column; gap: 20px; }
-.certificate-card { display: grid; grid-template-columns: 145px minmax(0, 1fr); align-items: center; gap: 24px; border: 1px solid #777; border-radius: 10px; padding: 22px; min-height: 210px; }
-.qr-wrap { display: flex; align-items: center; justify-content: center; }
-.qr-image { display: block; width: 132px; height: 132px; object-fit: contain; }
-.qr-placeholder { width: 132px; min-height: 132px; display: grid; place-items: center; color: #777; font-size: 12px; text-align: center; }
-.certificate-id { font-size: 21px; margin-bottom: 5px; }
-.certificate-info h3 { font-size: 16px; font-weight: 400; margin: 0 0 5px; overflow-wrap: anywhere; }
-.file-name { margin: 0 0 6px; color: #666; font-size: 14px; overflow-wrap: anywhere; }
-.pdf-link { display: block; overflow-wrap: anywhere; line-height: 1.6; margin-bottom: 14px; font-size: 14px; }
-.card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.action-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 9px 15px; border: 1px solid #444; border-radius: 6px; background: #fff; color: #222; text-decoration: none; cursor: pointer; }
-.action-button:disabled { opacity: .5; }
-.delete-button { color: #c21f30; border-color: #c21f30; }
-.message { color: #666; }
-.error-message { color: #c21f30; overflow-wrap: anywhere; }
-.success-message { color: #16753a; }
-.footer { color: #888; text-align: center; padding: 40px 0 10px; font-size: 13px; }
-.auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
-.auth-card { width: min(100%, 420px); border: 1px solid #777; border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 12px; }
-.auth-card h1 { margin-bottom: 12px; }
-.back-link { margin-top: 10px; }
-.pdf-page { min-height: 100vh; display: flex; flex-direction: column; }
-.pdf-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; border-bottom: 1px solid #ddd; }
-.pdf-toolbar h1 { font-size: 20px; }
-.pdf-toolbar p { margin: 0; color: #666; font-size: 13px; }
-.small-button { padding: 10px 14px; white-space: nowrap; }
-.pdf-frame-wrap { flex: 1; min-height: 70vh; background: #eee; }
-.pdf-frame { width: 100%; height: calc(100vh - 100px); min-height: 70vh; border: 0; background: #fff; }
-.pdf-back { padding: 12px 22px; margin: 0; }
-@media (max-width: 640px) {
-  .page-shell { width: calc(100% - 28px); padding-top: 25px; }
-  h1 { font-size: 25px; }
-  .topbar { align-items: flex-start; }
-  .upload-panel { padding: 22px 18px; margin-bottom: 42px; }
-  .certificate-card { grid-template-columns: 104px minmax(0, 1fr); gap: 13px; padding: 15px 12px; align-items: start; }
-  .qr-image, .qr-placeholder { width: 96px; height: 96px; min-height: 96px; }
-  .certificate-id { font-size: 18px; }
-  .certificate-info h3, .file-name, .pdf-link { font-size: 13px; }
-  .card-actions { gap: 7px; }
-  .action-button { min-height: 40px; padding: 7px 9px; font-size: 13px; }
-  .pdf-toolbar { padding: 13px; }
-  .pdf-toolbar h1 { font-size: 17px; }
-  .small-button { font-size: 13px; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
 }
-@media (max-width: 380px) {
-  .certificate-card { grid-template-columns: 82px minmax(0, 1fr); gap: 10px; }
-  .qr-image, .qr-placeholder { width: 78px; height: 78px; min-height: 78px; }
-  .action-button { font-size: 12px; padding: 6px 7px; }
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: 'Inter', sans-serif;
+  color: #172033;
+  background: #f4f6fb;
 }
+
+body {
+  min-width: 320px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  text-decoration: none;
+}
+
+.page-shell {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 30px 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.topbar h1 {
+  margin: 0;
+  color: #172554;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px;
+  margin-bottom: 38px;
+  background: #ffffff;
+  border: 1px solid #e5eaf3;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.045);
+}
+
+.upload-panel label {
+  margin-top: 5px;
+  color: #273449;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.upload-panel input[type="text"] {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  color: #172033;
+  background: #ffffff;
+  border: 1px solid #dbe2ed;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.upload-panel input[type="text"]:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.upload-panel input[type="file"] {
+  width: 100%;
+  padding: 13px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.hint {
+  margin: -3px 0 5px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.primary-button,
+.view-button,
+.download-button,
+.delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s, background 0.2s;
+}
+
+.primary-button {
+  min-height: 48px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #2563eb);
+}
+
+.primary-button:hover,
+.view-button:hover,
+.download-button:hover,
+.delete-button:hover {
+  transform: translateY(-1px);
+}
+
+.primary-button:disabled,
+.download-button:disabled,
+.delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.error-message,
+.success-message {
+  margin: 3px 0;
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.error-message {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.success-message {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.public-section h2 {
+  margin: 0 0 18px;
+  color: #172554;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.message {
+  padding: 25px;
+  color: #64748b;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e5eaf3;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.certificate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.certificate-card {
+  min-width: 0;
+  padding: 20px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e5eaf3;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+}
+
+.certificate-card-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px;
+  gap: 16px;
+  align-items: center;
+}
+
+.certificate-info {
+  min-width: 0;
+}
+
+.certificate-info h3 {
+  margin: 0;
+  color: #172554;
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.certificate-filename {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.certificate-id {
+  margin: 7px 0 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.certificate-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  min-height: 130px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.certificate-qr img {
+  display: block;
+  width: 100%;
+  max-width: 112px;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.qr-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 110px;
+  padding: 8px;
+  color: #94a3b8;
+  text-align: center;
+  font-size: 11px;
+}
+
+.certificate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding-top: 4px;
+}
+
+.view-button {
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.download-button {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.delete-button {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.footer {
+  padding: 30px 10px 10px;
+  margin-top: 35px;
+  color: #94a3b8;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* PDF viewer */
+
+.pdf-viewer-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 20px;
+  background: #f1f5f9;
+}
+
+.pdf-viewer-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto 16px;
+  padding: 16px 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.pdf-viewer-title {
+  flex: 1;
+  min-width: 180px;
+}
+
+.pdf-viewer-title h1 {
+  margin: 0;
+  color: #172554;
+  font-size: 19px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.pdf-viewer-title p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pdf-frame-container {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  min-height: 70vh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.pdf-frame {
+  display: block;
+  width: 100%;
+  height: 78vh;
+  min-height: 550px;
+  border: 0;
+}
+
+.pdf-viewer-page .footer {
+  margin-top: 15px;
+}
+
+.pdf-error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.pdf-error-page h1 {
+  color: #172554;
+  font-size: 25px;
+}
+
+.pdf-error-page p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.pdf-error-page a {
+  margin-top: 12px;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+/* Responsive layout */
+
+@media (max-width: 760px) {
+  .page-shell {
+    padding: 22px 15px;
+  }
+
+  .topbar h1 {
+    font-size: 25px;
+  }
+
+  .upload-panel {
+    padding: 19px;
+  }
+
+  .certificate-list {
+    grid-template-columns: 1fr;
+  }
+
+  .certificate-card {
+    padding: 16px;
+  }
+
+  .pdf-viewer-page {
+    padding: 10px;
+  }
+
+  .pdf-viewer-header {
+    padding: 14px;
+  }
+
+  .pdf-frame {
+    height: 72vh;
+    min-height: 450px;
+  }
+}
+
+@media (max-width: 420px) {
+  .certificate-card-content {
+    grid-template-columns: minmax(0, 1fr) 105px;
+    gap: 10px;
+  }
+
+  .certificate-qr {
+    width: 105px;
+    min-height: 105px;
+  }
+
+  .certificate-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .certificate-actions button,
+  .certificate-actions a {
+    width: 100%;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .pdf-viewer-header {
+    align-items: stretch;
+  }
+
+  .pdf-viewer-header .primary-button,
+  .pdf-viewer-header .download-button {
+    flex: 1;
+  }
+  }
