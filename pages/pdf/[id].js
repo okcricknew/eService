@@ -1,38 +1,109 @@
-import Link from "next/link";
-import { adminDb } from "../../lib/firebaseAdmin";
+import Head from "next/head";
 
-export async function getServerSideProps({ params }) {
+export async function getServerSideProps(context) {
+  const { id } = context.params;
+
   try {
-    const snapshot = await adminDb.collection("documents").doc(String(params.id)).get();
-    if (!snapshot.exists) return { notFound: true };
+    const { adminDb } = await import("../../lib/firebaseAdmin");
+
+    const snapshot = await adminDb
+      .collection("documents")
+      .doc(id)
+      .get();
+
+    if (!snapshot.exists) {
+      return { notFound: true };
+    }
+
     const data = snapshot.data();
+
+    if (!data?.downloadURL) {
+      return { notFound: true };
+    }
+
     return {
       props: {
-        item: {
-          id: snapshot.id,
-          title: data.title || "",
+        document: {
+          id,
+          title: data.title || "PDF Document",
           fileName: data.fileName || "document.pdf",
-          downloadURL: data.downloadURL || "",
+          downloadURL: data.downloadURL,
         },
       },
     };
   } catch (error) {
-    console.error("SSR PDF page error:", error);
-    return { notFound: true };
+    console.error("PDF viewer SSR error:", error);
+
+    return {
+      props: {
+        document: null,
+        loadError: true,
+      },
+    };
   }
 }
 
-export default function PdfView({ item }) {
+export default function PDFViewer({ document, loadError }) {
+  if (loadError || !document) {
+    return (
+      <main className="pdf-error-page">
+        <h1>PDF Not Available</h1>
+        <p>
+          PDF load nahi ho paayi. Please baad mein dobara try karein.
+        </p>
+        <a href="/admin">Go to Admin</a>
+      </main>
+    );
+  }
+
   return (
-    <main className="pdf-page">
-      <header className="pdf-toolbar">
-        <div><h1>{item.title}</h1><p>{item.fileName}</p></div>
-        <a className="primary-button small-button" href={item.downloadURL} target="_blank" rel="noreferrer" download={item.fileName}>Download PDF</a>
-      </header>
-      <div className="pdf-frame-wrap">
-        <iframe className="pdf-frame" src={`${item.downloadURL}#toolbar=1&navpanes=0`} title={item.title} />
-      </div>
-      <p className="pdf-back"><Link href="/">Back to all certificates</Link></p>
-    </main>
+    <>
+      <Head>
+        <title>{document.title} | PDF QR Platform</title>
+        <meta
+          name="description"
+          content={`View and download ${document.title}`}
+        />
+        <meta name="robots" content="index, follow" />
+      </Head>
+
+      <main className="pdf-viewer-page">
+        <header className="pdf-viewer-header">
+          <div className="pdf-viewer-title">
+            <h1>{document.title}</h1>
+            <p>{document.fileName}</p>
+          </div>
+
+          <a
+            href={document.downloadURL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="primary-button"
+          >
+            Open PDF
+          </a>
+
+          <a
+            href={document.downloadURL}
+            download={document.fileName}
+            className="download-button"
+          >
+            Download PDF
+          </a>
+        </header>
+
+        <section className="pdf-frame-container">
+          <iframe
+            src={document.downloadURL}
+            title={document.title}
+            className="pdf-frame"
+          />
+        </section>
+
+        <footer className="footer">
+          PDF QR Platform
+        </footer>
+      </main>
+    </>
   );
 }
