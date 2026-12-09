@@ -1,49 +1,139 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
-export default function CertificateCard({ item, onDelete, deleting = false, initialQr = "" }) {
-  const [qr, setQr] = useState(initialQr);
+export default function CertificateCard({
+  item,
+  initialQr,
+  onDelete,
+  deleting = false,
+}) {
+  const [qr, setQr] = useState(initialQr || "");
   const [qrError, setQrError] = useState("");
 
-  const pdfUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/pdf/${item.id}`
-    : "";
-
   useEffect(() => {
-    let active = true;
-    if (!pdfUrl || initialQr) return;
-    QRCode.toDataURL(pdfUrl, {
-      errorCorrectionLevel: "H",
-      margin: 2,
-      width: 220,
-      color: { dark: "#000000", light: "#ffffff" },
-    }).then((url) => {
-      if (active) setQr(url);
-    }).catch(() => {
-      if (active) setQrError("QR code could not be generated");
-    });
-    return () => { active = false; };
-  }, [pdfUrl, initialQr]);
+    let cancelled = false;
 
-  const safeName = (item.fileName || "document.pdf").replace(/[^a-zA-Z0-9._-]/g, "_");
+    async function generateQR() {
+      if (initialQr) {
+        setQr(initialQr);
+        return;
+      }
+
+      if (!item?.id || typeof window === "undefined") {
+        return;
+      }
+
+      try {
+        const pdfUrl = `${window.location.origin}/pdf/${item.id}`;
+
+        const qrData = await QRCode.toDataURL(pdfUrl, {
+          errorCorrectionLevel: "H",
+          margin: 2,
+          width: 320,
+          color: {
+            dark: "#000000",
+            light: "#ffffff",
+          },
+        });
+
+        if (!cancelled) {
+          setQr(qrData);
+          setQrError("");
+        }
+      } catch (error) {
+        console.error("QR generation error:", error);
+
+        if (!cancelled) {
+          setQrError("QR code generate nahi ho paaya.");
+        }
+      }
+    }
+
+    generateQR();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.id, initialQr]);
+
+  function downloadQR() {
+    if (!qr) return;
+
+    const link = document.createElement("a");
+    link.href = qr;
+    link.download = `${(item?.title || "document")
+      .replace(/[^a-zA-Z0-9_-]/g, "_")}_QR.png`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  if (!item) return null;
 
   return (
     <article className="certificate-card">
-      <div className="qr-wrap">
-        {qr ? <img className="qr-image" src={qr} alt={`QR code for ${item.title}`} /> : <div className="qr-placeholder">{qrError || "Generating QR…"}</div>}
-      </div>
-      <div className="certificate-info">
-        <div className="certificate-id">{item.displayId || item.id.slice(0, 8).toUpperCase()}</div>
-        <h3>{item.title}</h3>
-        <p className="file-name">{item.fileName}</p>
-        <a className="pdf-link" href={item.downloadURL} target="_blank" rel="noreferrer">{item.fileName}</a>
-        <div className="card-actions">
-          <a className="action-button" href={`/pdf/${item.id}`}>View PDF</a>
-          {qr ? <a className="action-button" href={qr} download={`QR-${safeName.replace(/\.pdf$/i, "")}.png`}>Download QR</a> : <button className="action-button" disabled>Download QR</button>}
-          {onDelete && <button className="action-button delete-button" onClick={() => onDelete(item)} disabled={deleting}>{deleting ? "Deleting…" : "Delete"}</button>}
+      <div className="certificate-card-content">
+        <div className="certificate-info">
+          <h3>{item.title || "Untitled Document"}</h3>
+
+          <p className="certificate-filename">
+            {item.fileName || "PDF Document"}
+          </p>
+
+          {item.displayId && (
+            <p className="certificate-id">
+              ID: {item.displayId}
+            </p>
+          )}
+        </div>
+
+        <div className="certificate-qr">
+          {qr ? (
+            <img
+              src={qr}
+              alt={`QR code for ${item.title || "PDF document"}`}
+              width="180"
+              height="180"
+            />
+          ) : (
+            <div className="qr-placeholder">
+              {qrError || "Generating QR..."}
+            </div>
+          )}
+        </div>
+
+        <div className="certificate-actions">
+          <a
+            href={`/pdf/${item.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="view-button"
+          >
+            View PDF
+          </a>
+
+          <button
+            type="button"
+            className="download-button"
+            onClick={downloadQR}
+            disabled={!qr}
+          >
+            Download QR
+          </button>
+
+          {typeof onDelete === "function" && (
+            <button
+              type="button"
+              className="delete-button"
+              onClick={() => onDelete(item)}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </button>
+          )}
         </div>
       </div>
     </article>
   );
-    }
-    
+}
