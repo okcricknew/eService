@@ -8,7 +8,7 @@ export async function getServerSideProps({ req }) {
     const snapshot = await adminDb.collection("documents").orderBy("createdAt", "desc").get();
     const forwardedProto = req.headers["x-forwarded-proto"] || "https";
     const host = req.headers["x-forwarded-host"] || req.headers.host;
-    const origin = (process.env.NEXT_PUBLIC_SITE_URL || `${forwardedProto}://${host}`).replace(/\/$/, ""):
+    const origin = (process.env.NEXT_PUBLIC_SITE_URL || `${forwardedProto}://${host}`).replace(/\/$/, "");
 
     const items = await Promise.all(snapshot.docs.map(async (document) => {
       const data = document.data();
