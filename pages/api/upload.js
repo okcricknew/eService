@@ -4,7 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 
-import { adminDb, adminStorage } from "../../../lib/firebaseAdmin";
+import { adminDb, adminStorage } from "../../lib/firebaseAdmin";
 
 export const config = {
   api: {
