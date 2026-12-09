@@ -3,6 +3,13 @@ import Head from "next/head";
 export async function getServerSideProps(context) {
   const { id } = context.params;
 
+  if (
+    typeof id !== "string" ||
+    !/^[a-zA-Z0-9_-]{1,150}$/.test(id)
+  ) {
+    return { notFound: true };
+  }
+
   try {
     const { adminDb } = await import("../../lib/firebaseAdmin");
 
@@ -17,7 +24,11 @@ export async function getServerSideProps(context) {
 
     const data = snapshot.data();
 
-    if (!data?.downloadURL) {
+    if (
+      !data ||
+      typeof data.downloadURL !== "string" ||
+      !data.downloadURL.startsWith("https://firebasestorage.googleapis.com/")
+    ) {
       return { notFound: true };
     }
 
@@ -51,7 +62,7 @@ export default function PDFViewer({ document, loadError }) {
         <p>
           PDF load nahi ho paayi. Please baad mein dobara try karein.
         </p>
-        <a href="/admin">Go to Admin</a>
+        <a href="/">Go to Home</a>
       </main>
     );
   }
@@ -60,10 +71,12 @@ export default function PDFViewer({ document, loadError }) {
     <>
       <Head>
         <title>{document.title} | PDF QR Platform</title>
+
         <meta
           name="description"
           content={`View and download ${document.title}`}
         />
+
         <meta name="robots" content="index, follow" />
       </Head>
 
@@ -97,6 +110,7 @@ export default function PDFViewer({ document, loadError }) {
             src={document.downloadURL}
             title={document.title}
             className="pdf-frame"
+            loading="eager"
           />
         </section>
 
