@@ -1,4 +1,3 @@
-
 import { adminDb } from "../../lib/firebaseAdmin";
 
 export default async function handler(req, res) {
@@ -31,6 +30,8 @@ export default async function handler(req, res) {
         id: document.id,
         title: data.title || "Untitled Document",
         fileName: data.fileName || "document.pdf",
+        publicId: data.publicId || "",
+        storageProvider: data.storageProvider || "firebase",
         storagePath: data.storagePath || "",
         downloadURL: data.downloadURL || "",
         createdAt,
