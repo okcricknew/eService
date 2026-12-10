@@ -18,7 +18,8 @@ export async function getServerSideProps() {
         id: document.id,
         title: data.title || "Untitled Document",
         fileName: data.fileName || "document.pdf",
-        storagePath: data.storagePath || "",
+        publicId: data.publicId || "",
+        storageProvider: data.storageProvider || "",
         downloadURL: data.downloadURL || "",
         createdAt: data.createdAt?.toDate
           ? data.createdAt.toDate().toISOString()
@@ -53,14 +54,13 @@ async function readApiResponse(response) {
     result = text ? JSON.parse(text) : {};
   } catch {
     throw new Error(
-      `Server returned an invalid response (${response.status}).`
+      `Invalid server response (${response.status}).`
     );
   }
 
   if (!response.ok || !result.success) {
     throw new Error(
-      result.message ||
-      `Request failed with status ${response.status}.`
+      result.message || `Request failed (${response.status}).`
     );
   }
 
@@ -109,15 +109,15 @@ export default function AdminDashboard({
       return;
     }
 
-    if (file.size > 20 * 1024 * 1024) {
-      setError("Maximum PDF size 20 MB hai.");
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Maximum PDF size 10 MB hai.");
       return;
     }
 
     setBusy(true);
 
     try {
-      // STEP 1: Request a signed Firebase Storage upload URL.
+      // STEP 1: Get signed Cloudinary upload parameters.
       const createResponse = await fetch("/api/upload", {
         method: "POST",
         headers: {
@@ -128,7 +128,6 @@ export default function AdminDashboard({
           title: title.trim(),
           fileName: file.name,
           fileSize: file.size,
-          contentType: "application/pdf",
         }),
       });
 
@@ -137,43 +136,73 @@ export default function AdminDashboard({
       );
 
       if (
-        !uploadDetails.uploadURL ||
-        !uploadDetails.documentId ||
-        !uploadDetails.storagePath ||
-        !uploadDetails.downloadToken
+        !uploadDetails.cloudName ||
+        !uploadDetails.apiKey ||
+        !uploadDetails.signature ||
+        !uploadDetails.publicId
       ) {
         throw new Error(
-          "Server did not return complete upload details."
+          "Cloudinary upload details incomplete hain."
         );
       }
 
-      // STEP 2: Upload PDF directly to Firebase Storage.
-      const storageResponse = await fetch(
-        uploadDetails.uploadURL,
+      // STEP 2: Upload PDF directly to Cloudinary.
+      const cloudinaryForm = new FormData();
+
+      cloudinaryForm.append("file", file);
+      cloudinaryForm.append(
+        "api_key",
+        uploadDetails.apiKey
+      );
+      cloudinaryForm.append(
+        "timestamp",
+        String(uploadDetails.timestamp)
+      );
+      cloudinaryForm.append(
+        "folder",
+        uploadDetails.folder
+      );
+      cloudinaryForm.append(
+        "public_id",
+        uploadDetails.publicId
+      );
+      cloudinaryForm.append(
+        "signature",
+        uploadDetails.signature
+      );
+
+      const cloudinaryResponse = await fetch(
+        `https://api.cloudinary.com/v1_1/${uploadDetails.cloudName}/raw/upload`,
         {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/pdf",
-          },
-          body: file,
+          method: "POST",
+          body: cloudinaryForm,
         }
       );
 
-      if (!storageResponse.ok) {
-        const storageError = await storageResponse.text();
+      const cloudinaryText =
+        await cloudinaryResponse.text();
 
-        console.error(
-          "Firebase Storage upload error:",
-          storageResponse.status,
-          storageError
-        );
+      let cloudinaryResult;
 
+      try {
+        cloudinaryResult = JSON.parse(cloudinaryText);
+      } catch {
         throw new Error(
-          `Firebase Storage upload failed (${storageResponse.status}). Check Firebase Storage CORS and bucket configuration.`
+          "Cloudinary ne invalid response diya."
         );
       }
 
-      // STEP 3: Verify uploaded file and save Firestore record.
+      if (
+        !cloudinaryResponse.ok ||
+        !cloudinaryResult.public_id
+      ) {
+        throw new Error(
+          cloudinaryResult.error?.message ||
+          "Cloudinary PDF upload failed."
+        );
+      }
+
+      // STEP 3: Verify upload and save Firestore record.
       const finalizeResponse = await fetch("/api/upload", {
         method: "POST",
         headers: {
@@ -182,8 +211,7 @@ export default function AdminDashboard({
         body: JSON.stringify({
           action: "finalize-upload",
           documentId: uploadDetails.documentId,
-          storagePath: uploadDetails.storagePath,
-          downloadToken: uploadDetails.downloadToken,
+          publicId: cloudinaryResult.public_id,
           title: uploadDetails.title,
           fileName: uploadDetails.fileName,
         }),
@@ -213,7 +241,7 @@ export default function AdminDashboard({
         "PDF upload successful! QR code ready hai."
       );
     } catch (uploadError) {
-      console.error("PDF upload error:", uploadError);
+      console.error("Cloudinary upload error:", uploadError);
 
       setError(
         uploadError.message ||
@@ -261,8 +289,7 @@ export default function AdminDashboard({
       console.error("Delete error:", deleteError);
 
       setError(
-        deleteError.message ||
-        "Document delete nahi hua."
+        deleteError.message || "Document delete nahi hua."
       );
     } finally {
       setDeletingId("");
@@ -311,7 +338,7 @@ export default function AdminDashboard({
         />
 
         <p className="hint">
-          PDF only. Maximum file size: 20 MB.
+          PDF only. Maximum file size: 10 MB.
         </p>
 
         {error && (
@@ -370,4 +397,4 @@ export default function AdminDashboard({
       </footer>
     </main>
   );
-          }
+}
