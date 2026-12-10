@@ -24,11 +24,40 @@ export async function getServerSideProps(context) {
 
     const data = snapshot.data();
 
-    if (
-      !data ||
-      typeof data.downloadURL !== "string" ||
-      !data.downloadURL.startsWith("https://firebasestorage.googleapis.com/")
-    ) {
+    if (!data || typeof data.downloadURL !== "string") {
+      return { notFound: true };
+    }
+
+    let isValidURL = false;
+
+    try {
+      const parsedURL = new URL(data.downloadURL);
+
+      // Support new Cloudinary PDF URLs.
+      const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
+      const isCloudinaryURL =
+        parsedURL.protocol === "https:" &&
+        parsedURL.hostname === "res.cloudinary.com" &&
+        cloudName &&
+        parsedURL.pathname.startsWith(
+          `/${cloudName}/raw/upload/`
+        );
+
+      // Support previously uploaded Firebase Storage PDFs.
+      const isFirebaseURL =
+        parsedURL.protocol === "https:" &&
+        parsedURL.hostname ===
+          "firebasestorage.googleapis.com";
+
+      isValidURL = Boolean(
+        isCloudinaryURL || isFirebaseURL
+      );
+    } catch {
+      isValidURL = false;
+    }
+
+    if (!isValidURL) {
       return { notFound: true };
     }
 
