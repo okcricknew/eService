@@ -1,167 +1,248 @@
-
-import formidable from "formidable";
-import fs from "fs/promises";
-import path from "path";
 import { randomUUID } from "crypto";
-
 import { adminDb, adminStorage } from "../../lib/firebaseAdmin";
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const SIGNED_URL_EXPIRY = 15 * 60 * 1000;
 
-function parseForm(req) {
-  const form = formidable({
-    multiples: false,
-    maxFiles: 1,
-    maxFileSize: MAX_FILE_SIZE,
-    allowEmptyFiles: false,
-  });
+function safeFileName(name) {
+  return String(name || "document.pdf")
+    .split(/[\\/]/)
+    .pop()
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 120) || "document.pdf";
+}
 
-  return new Promise((resolve, reject) => {
-    form.parse(req, (error, fields, files) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      resolve({ fields, files });
-    });
+function sendError(res, status, message) {
+  return res.status(status).json({
+    success: false,
+    message,
   });
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({
-      success: false,
-      message: "Method not allowed.",
-    });
+    return sendError(res, 405, "Method not allowed.");
   }
 
-  let uploadedFile = null;
-
   try {
-    const { fields, files } = await parseForm(req);
+    const { action } = req.body || {};
 
-    const titleValue = fields.title;
-    const title = Array.isArray(titleValue)
-      ? titleValue[0]
-      : titleValue;
-
-    const pdfValue = files.pdf;
-    const pdf = Array.isArray(pdfValue)
-      ? pdfValue[0]
-      : pdfValue;
-
-    if (!title || !String(title).trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Document title is required.",
-      });
-    }
-
-    if (!pdf) {
-      return res.status(400).json({
-        success: false,
-        message: "Please select a PDF file.",
-      });
-    }
-
-    if (pdf.size > MAX_FILE_SIZE) {
-      return res.status(413).json({
-        success: false,
-        message: "Maximum PDF size is 20 MB.",
-      });
-    }
-
-    const buffer = await fs.readFile(pdf.filepath);
-
-    // Check actual PDF file signature.
-    if (buffer.subarray(0, 5).toString() !== "%PDF-") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid PDF file.",
-      });
-    }
-
-    const documentRef = adminDb.collection("documents").doc();
-    const documentId = documentRef.id;
-
-    const originalName =
-      pdf.originalFilename || "document.pdf";
-
-    const safeName = path
-      .basename(originalName)
-      .replace(/[^a-zA-Z0-9._-]/g, "_")
-      .slice(0, 120);
-
-    const storagePath = `pdfs/${documentId}/${safeName}`;
     const bucket = adminStorage.bucket();
-    const file = bucket.file(storagePath);
-    const downloadToken = randomUUID();
 
-    uploadedFile = file;
+    if (!bucket.name) {
+      throw new Error(
+        "Firebase Storage bucket is not configured."
+      );
+    }
 
-    await file.save(buffer, {
-      resumable: false,
-      metadata: {
+    // STEP 1: Generate a temporary direct-upload URL.
+    if (action === "create-upload") {
+      const { title, fileName, fileSize, contentType } =
+        req.body || {};
+
+      if (!title || !String(title).trim()) {
+        return sendError(
+          res,
+          400,
+          "Document title is required."
+        );
+      }
+
+      if (!fileName || !String(fileName).toLowerCase().endsWith(".pdf")) {
+        return sendError(
+          res,
+          400,
+          "Please select a valid PDF file."
+        );
+      }
+
+      const size = Number(fileSize);
+
+      if (
+        !Number.isFinite(size) ||
+        size <= 0 ||
+        size > MAX_FILE_SIZE
+      ) {
+        return sendError(
+          res,
+          413,
+          "PDF size must be 20 MB or less."
+        );
+      }
+
+      if (
+        contentType &&
+        contentType !== "application/pdf"
+      ) {
+        return sendError(
+          res,
+          400,
+          "Only PDF files are allowed."
+        );
+      }
+
+      const documentId = randomUUID();
+      const downloadToken = randomUUID();
+      const originalName = safeFileName(fileName);
+
+      const storagePath =
+        `pdfs/${documentId}/${originalName}`;
+
+      const file = bucket.file(storagePath);
+
+      const [uploadURL] = await file.getSignedUrl({
+        version: "v4",
+        action: "write",
+        expires: Date.now() + SIGNED_URL_EXPIRY,
+        contentType: "application/pdf",
+      });
+
+      return res.status(200).json({
+        success: true,
+        uploadURL,
+        documentId,
+        storagePath,
+        downloadToken,
+        title: String(title).trim().slice(0, 200),
+        fileName: originalName,
+      });
+    }
+
+    // STEP 2: Verify uploaded file and save its Firestore record.
+    if (action === "finalize-upload") {
+      const {
+        documentId,
+        storagePath,
+        downloadToken,
+        title,
+        fileName,
+      } = req.body || {};
+
+      if (
+        !documentId ||
+        !storagePath ||
+        !downloadToken ||
+        !title ||
+        !fileName
+      ) {
+        return sendError(
+          res,
+          400,
+          "Required upload details are missing."
+        );
+      }
+
+      if (
+        !storagePath.startsWith(`pdfs/${documentId}/`) ||
+        storagePath.includes("..") ||
+        storagePath.startsWith("/")
+      ) {
+        return sendError(
+          res,
+          400,
+          "Invalid storage path."
+        );
+      }
+
+      if (
+        !/^[a-zA-Z0-9-]+$/.test(documentId) ||
+        !/^[a-zA-Z0-9-]+$/.test(downloadToken)
+      ) {
+        return sendError(
+          res,
+          400,
+          "Invalid upload identifiers."
+        );
+      }
+
+      const file = bucket.file(storagePath);
+      const [exists] = await file.exists();
+
+      if (!exists) {
+        return sendError(
+          res,
+          404,
+          "Uploaded PDF was not found in Firebase Storage."
+        );
+      }
+
+      const [metadata] = await file.getMetadata();
+      const uploadedSize = Number(metadata.size || 0);
+
+      if (
+        uploadedSize <= 0 ||
+        uploadedSize > MAX_FILE_SIZE
+      ) {
+        await file.delete().catch(() => {});
+
+        return sendError(
+          res,
+          413,
+          "Uploaded PDF must be 20 MB or less."
+        );
+      }
+
+      if (
+        metadata.contentType !== "application/pdf"
+      ) {
+        await file.delete().catch(() => {});
+
+        return sendError(
+          res,
+          400,
+          "Uploaded file is not a PDF."
+        );
+      }
+
+      await file.setMetadata({
         contentType: "application/pdf",
         metadata: {
           firebaseStorageDownloadTokens: downloadToken,
         },
-      },
-    });
+      });
 
-    const downloadURL =
-      `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
-      `${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
+      const downloadURL =
+        `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
+        `${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
 
-    await documentRef.set({
-      title: String(title).trim().slice(0, 200),
-      fileName: originalName,
-      storagePath,
-      downloadURL,
-      createdAt: new Date(),
-    });
+      const documentRef = adminDb
+        .collection("documents")
+        .doc(documentId);
 
-    return res.status(201).json({
-      success: true,
-      message: "PDF uploaded successfully.",
-      document: {
-        id: documentId,
+      await documentRef.set({
         title: String(title).trim().slice(0, 200),
-        fileName: originalName,
+        fileName: safeFileName(fileName),
         storagePath,
         downloadURL,
-      },
-    });
-  } catch (error) {
-    console.error("Public PDF upload error:", error);
+        createdAt: new Date(),
+      });
 
-    if (uploadedFile) {
-      try {
-        await uploadedFile.delete();
-      } catch (cleanupError) {
-        console.error("Upload cleanup error:", cleanupError);
-      }
+      return res.status(201).json({
+        success: true,
+        message: "PDF uploaded successfully.",
+        document: {
+          id: documentId,
+          title: String(title).trim().slice(0, 200),
+          fileName: safeFileName(fileName),
+          storagePath,
+          downloadURL,
+        },
+      });
     }
 
-    const status =
-      error.code === 1009 || error.httpCode === 413
-        ? 413
-        : 500;
+    return sendError(
+      res,
+      400,
+      "Invalid upload action."
+    );
+  } catch (error) {
+    console.error("PDF upload API error:", error);
 
-    return res.status(status).json({
-      success: false,
-      message:
-        status === 413
-          ? "PDF size must be 20 MB or less."
-          : "PDF upload failed. Please try again.",
-    });
+    return sendError(
+      res,
+      500,
+      error.message || "PDF upload failed. Please try again."
+    );
   }
 }
