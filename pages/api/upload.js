@@ -1,15 +1,38 @@
-import { randomUUID } from "crypto";
-import { adminDb, adminStorage } from "../../lib/firebaseAdmin";
+import crypto from "crypto";
+import { adminDb } from "../../lib/firebaseAdmin";
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const SIGNED_URL_EXPIRY = 15 * 60 * 1000;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+function getCloudinaryConfig() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error("Cloudinary environment variables are missing.");
+  }
+
+  return { cloudName, apiKey, apiSecret };
+}
+
+function createSignature(parameters, apiSecret) {
+  const signatureString = Object.keys(parameters)
+    .sort()
+    .map((key) => `${key}=${parameters[key]}`)
+    .join("&");
+
+  return crypto
+    .createHash("sha1")
+    .update(signatureString + apiSecret)
+    .digest("hex");
+}
 
 function safeFileName(name) {
   return String(name || "document.pdf")
     .split(/[\\/]/)
     .pop()
     .replace(/[^a-zA-Z0-9._-]/g, "_")
-    .slice(0, 120) || "document.pdf";
+    .slice(0, 120);
 }
 
 function sendError(res, status, message) {
@@ -26,35 +49,24 @@ export default async function handler(req, res) {
   }
 
   try {
+    const { cloudName, apiKey, apiSecret } =
+      getCloudinaryConfig();
+
     const { action } = req.body || {};
 
-    const bucket = adminStorage.bucket();
-
-    if (!bucket.name) {
-      throw new Error(
-        "Firebase Storage bucket is not configured."
-      );
-    }
-
-    // STEP 1: Generate a temporary direct-upload URL.
+    // Generate signed Cloudinary upload parameters.
     if (action === "create-upload") {
-      const { title, fileName, fileSize, contentType } =
-        req.body || {};
+      const { title, fileName, fileSize } = req.body || {};
 
       if (!title || !String(title).trim()) {
-        return sendError(
-          res,
-          400,
-          "Document title is required."
-        );
+        return sendError(res, 400, "Document title is required.");
       }
 
-      if (!fileName || !String(fileName).toLowerCase().endsWith(".pdf")) {
-        return sendError(
-          res,
-          400,
-          "Please select a valid PDF file."
-        );
+      if (
+        !fileName ||
+        !String(fileName).toLowerCase().endsWith(".pdf")
+      ) {
+        return sendError(res, 400, "Please select a valid PDF.");
       }
 
       const size = Number(fileSize);
@@ -67,156 +79,120 @@ export default async function handler(req, res) {
         return sendError(
           res,
           413,
-          "PDF size must be 20 MB or less."
+          "PDF size must be 10 MB or less on the current Cloudinary Free setup."
         );
       }
 
-      if (
-        contentType &&
-        contentType !== "application/pdf"
-      ) {
-        return sendError(
-          res,
-          400,
-          "Only PDF files are allowed."
-        );
-      }
+      const documentId = crypto.randomUUID();
+      const timestamp = Math.floor(Date.now() / 1000);
+      const folder = "eservice/pdfs";
+      const publicId = `${documentId}.pdf`;
 
-      const documentId = randomUUID();
-      const downloadToken = randomUUID();
-      const originalName = safeFileName(fileName);
+      const parameters = {
+        folder,
+        public_id: publicId,
+        timestamp,
+      };
 
-      const storagePath =
-        `pdfs/${documentId}/${originalName}`;
-
-      const file = bucket.file(storagePath);
-
-      const [uploadURL] = await file.getSignedUrl({
-        version: "v4",
-        action: "write",
-        expires: Date.now() + SIGNED_URL_EXPIRY,
-        contentType: "application/pdf",
-      });
+      const signature = createSignature(
+        parameters,
+        apiSecret
+      );
 
       return res.status(200).json({
         success: true,
-        uploadURL,
+        cloudName,
+        apiKey,
+        timestamp,
+        folder,
+        publicId,
+        signature,
         documentId,
-        storagePath,
-        downloadToken,
         title: String(title).trim().slice(0, 200),
-        fileName: originalName,
+        fileName: safeFileName(fileName),
       });
     }
 
-    // STEP 2: Verify uploaded file and save its Firestore record.
+    // Verify uploaded PDF with Cloudinary before saving Firestore.
     if (action === "finalize-upload") {
       const {
         documentId,
-        storagePath,
-        downloadToken,
+        publicId,
         title,
         fileName,
       } = req.body || {};
 
       if (
         !documentId ||
-        !storagePath ||
-        !downloadToken ||
+        !publicId ||
         !title ||
         !fileName
       ) {
         return sendError(
           res,
           400,
-          "Required upload details are missing."
-        );
-      }
-
-      if (
-        !storagePath.startsWith(`pdfs/${documentId}/`) ||
-        storagePath.includes("..") ||
-        storagePath.startsWith("/")
-      ) {
-        return sendError(
-          res,
-          400,
-          "Invalid storage path."
+          "Required document details are missing."
         );
       }
 
       if (
         !/^[a-zA-Z0-9-]+$/.test(documentId) ||
-        !/^[a-zA-Z0-9-]+$/.test(downloadToken)
+        publicId !== `eservice/pdfs/${documentId}.pdf`
       ) {
-        return sendError(
-          res,
-          400,
-          "Invalid upload identifiers."
-        );
+        return sendError(res, 400, "Invalid document details.");
       }
 
-      const file = bucket.file(storagePath);
-      const [exists] = await file.exists();
+      const auth = Buffer.from(
+        `${apiKey}:${apiSecret}`
+      ).toString("base64");
 
-      if (!exists) {
-        return sendError(
-          res,
-          404,
-          "Uploaded PDF was not found in Firebase Storage."
-        );
-      }
+      const resourceURL =
+        `https://api.cloudinary.com/v1_1/${cloudName}` +
+        `/resources/raw/upload/${encodeURIComponent(publicId)}`;
 
-      const [metadata] = await file.getMetadata();
-      const uploadedSize = Number(metadata.size || 0);
-
-      if (
-        uploadedSize <= 0 ||
-        uploadedSize > MAX_FILE_SIZE
-      ) {
-        await file.delete().catch(() => {});
-
-        return sendError(
-          res,
-          413,
-          "Uploaded PDF must be 20 MB or less."
-        );
-      }
-
-      if (
-        metadata.contentType !== "application/pdf"
-      ) {
-        await file.delete().catch(() => {});
-
-        return sendError(
-          res,
-          400,
-          "Uploaded file is not a PDF."
-        );
-      }
-
-      await file.setMetadata({
-        contentType: "application/pdf",
-        metadata: {
-          firebaseStorageDownloadTokens: downloadToken,
+      const verifyResponse = await fetch(resourceURL, {
+        headers: {
+          Authorization: `Basic ${auth}`,
         },
       });
 
+      if (!verifyResponse.ok) {
+        return sendError(
+          res,
+          400,
+          "Cloudinary could not verify the uploaded PDF."
+        );
+      }
+
+      const resource = await verifyResponse.json();
+
+      if (
+        resource.resource_type !== "raw" ||
+        Number(resource.bytes) <= 0 ||
+        Number(resource.bytes) > MAX_FILE_SIZE
+      ) {
+        return sendError(
+          res,
+          400,
+          "Uploaded file is invalid or exceeds the size limit."
+        );
+      }
+
       const downloadURL =
-        `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
-        `${encodeURIComponent(storagePath)}?alt=media&token=${downloadToken}`;
+        `https://res.cloudinary.com/${cloudName}/raw/upload/` +
+        encodeURI(publicId);
 
-      const documentRef = adminDb
+      await adminDb
         .collection("documents")
-        .doc(documentId);
-
-      await documentRef.set({
-        title: String(title).trim().slice(0, 200),
-        fileName: safeFileName(fileName),
-        storagePath,
-        downloadURL,
-        createdAt: new Date(),
-      });
+        .doc(documentId)
+        .set({
+          title: String(title).trim().slice(0, 200),
+          fileName: safeFileName(fileName),
+          publicId,
+          downloadURL,
+          storageProvider: "cloudinary",
+          createdAt: new Date(),
+        });
 
       return res.status(201).json({
         success: true,
@@ -225,24 +201,20 @@ export default async function handler(req, res) {
           id: documentId,
           title: String(title).trim().slice(0, 200),
           fileName: safeFileName(fileName),
-          storagePath,
+          publicId,
           downloadURL,
         },
       });
     }
 
-    return sendError(
-      res,
-      400,
-      "Invalid upload action."
-    );
+    return sendError(res, 400, "Invalid upload action.");
   } catch (error) {
-    console.error("PDF upload API error:", error);
+    console.error("Cloudinary PDF upload API error:", error);
 
     return sendError(
       res,
       500,
-      error.message || "PDF upload failed. Please try again."
+      error.message || "PDF upload failed."
     );
   }
 }
