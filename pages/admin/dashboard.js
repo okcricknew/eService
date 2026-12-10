@@ -44,6 +44,29 @@ export async function getServerSideProps() {
   }
 }
 
+async function readApiResponse(response) {
+  const text = await response.text();
+
+  let result;
+
+  try {
+    result = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      `Server returned an invalid response (${response.status}).`
+    );
+  }
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message ||
+      `Request failed with status ${response.status}.`
+    );
+  }
+
+  return result;
+}
+
 export default function AdminDashboard({
   initialDocuments = [],
   serverError = false,
@@ -81,6 +104,11 @@ export default function AdminDashboard({
       return;
     }
 
+    if (file.size <= 0) {
+      setError("Selected PDF empty hai.");
+      return;
+    }
+
     if (file.size > 20 * 1024 * 1024) {
       setError("Maximum PDF size 20 MB hai.");
       return;
@@ -89,23 +117,81 @@ export default function AdminDashboard({
     setBusy(true);
 
     try {
-      const formData = new FormData();
-
-      formData.append("title", title.trim());
-      formData.append("pdf", file);
-
-      const response = await fetch("/api/upload", {
+      // STEP 1: Request a signed Firebase Storage upload URL.
+      const createResponse = await fetch("/api/upload", {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "create-upload",
+          title: title.trim(),
+          fileName: file.name,
+          fileSize: file.size,
+          contentType: "application/pdf",
+        }),
       });
 
-      const result = await response.json();
+      const uploadDetails = await readApiResponse(
+        createResponse
+      );
 
-      if (!response.ok || !result.success) {
+      if (
+        !uploadDetails.uploadURL ||
+        !uploadDetails.documentId ||
+        !uploadDetails.storagePath ||
+        !uploadDetails.downloadToken
+      ) {
         throw new Error(
-          result.message || "PDF upload failed."
+          "Server did not return complete upload details."
         );
       }
+
+      // STEP 2: Upload PDF directly to Firebase Storage.
+      const storageResponse = await fetch(
+        uploadDetails.uploadURL,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/pdf",
+          },
+          body: file,
+        }
+      );
+
+      if (!storageResponse.ok) {
+        const storageError = await storageResponse.text();
+
+        console.error(
+          "Firebase Storage upload error:",
+          storageResponse.status,
+          storageError
+        );
+
+        throw new Error(
+          `Firebase Storage upload failed (${storageResponse.status}). Check Firebase Storage CORS and bucket configuration.`
+        );
+      }
+
+      // STEP 3: Verify uploaded file and save Firestore record.
+      const finalizeResponse = await fetch("/api/upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "finalize-upload",
+          documentId: uploadDetails.documentId,
+          storagePath: uploadDetails.storagePath,
+          downloadToken: uploadDetails.downloadToken,
+          title: uploadDetails.title,
+          fileName: uploadDetails.fileName,
+        }),
+      });
+
+      const result = await readApiResponse(
+        finalizeResponse
+      );
 
       const newDocument = {
         ...result.document,
@@ -123,12 +209,15 @@ export default function AdminDashboard({
       setFile(null);
       setFileInputKey((previous) => previous + 1);
 
-      setMessage("PDF upload successful! QR code ready hai.");
+      setMessage(
+        "PDF upload successful! QR code ready hai."
+      );
     } catch (uploadError) {
-      console.error("Upload error:", uploadError);
+      console.error("PDF upload error:", uploadError);
 
       setError(
-        uploadError.message || "PDF upload nahi ho paayi."
+        uploadError.message ||
+        "PDF upload failed. Please try again."
       );
     } finally {
       setBusy(false);
@@ -157,24 +246,23 @@ export default function AdminDashboard({
         }),
       });
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Delete failed."
-        );
-      }
+      const result = await readApiResponse(response);
 
       setItems((previous) =>
-        previous.filter((document) => document.id !== item.id)
+        previous.filter(
+          (document) => document.id !== item.id
+        )
       );
 
-      setMessage("Document successfully delete ho gaya.");
+      setMessage(
+        result.message || "Document successfully delete ho gaya."
+      );
     } catch (deleteError) {
       console.error("Delete error:", deleteError);
 
       setError(
-        deleteError.message || "Document delete nahi hua."
+        deleteError.message ||
+        "Document delete nahi hua."
       );
     } finally {
       setDeletingId("");
@@ -282,4 +370,4 @@ export default function AdminDashboard({
       </footer>
     </main>
   );
-}
+          }
