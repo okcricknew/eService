@@ -12,7 +12,7 @@ export default function CertificateCard({
 
   const pdfPath = item?.fileName
     ? `/${encodeURIComponent(item.fileName)}`
-    : "";
+    : "#";
 
   useEffect(() => {
     let cancelled = false;
@@ -23,12 +23,14 @@ export default function CertificateCard({
         return;
       }
 
-      if (!pdfPath || typeof window === "undefined") {
+      if (!item?.fileName || typeof window === "undefined") {
         return;
       }
 
       try {
-        const pdfUrl = `${window.location.origin}${pdfPath}`;
+        const pdfUrl = `${window.location.origin}/${encodeURIComponent(
+          item.fileName
+        )}`;
 
         const qrData = await QRCode.toDataURL(pdfUrl, {
           errorCorrectionLevel: "H",
@@ -58,7 +60,7 @@ export default function CertificateCard({
     return () => {
       cancelled = true;
     };
-  }, [pdfPath, initialQr]);
+  }, [item?.fileName, initialQr]);
 
   function downloadQR() {
     if (!qr) return;
@@ -109,7 +111,7 @@ export default function CertificateCard({
 
         <div className="certificate-actions">
           <a
-            href={pdfPath || "#"}
+            href={pdfPath}
             className="view-button"
           >
             View PDF
@@ -138,4 +140,4 @@ export default function CertificateCard({
       </div>
     </article>
   );
-}
+                }
