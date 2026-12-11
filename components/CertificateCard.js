@@ -66,6 +66,7 @@ export default function CertificateCard({
     if (!qr) return;
 
     const link = document.createElement("a");
+
     link.href = qr;
     link.download = `${(item?.title || "document")
       .replace(/[^a-zA-Z0-9_-]/g, "_")}_QR.png`;
@@ -80,20 +81,8 @@ export default function CertificateCard({
   return (
     <article className="certificate-card">
       <div className="certificate-card-content">
-        <div className="certificate-info">
-          <h3>{item.title || "Untitled Document"}</h3>
 
-          <p className="certificate-filename">
-            {item.fileName || "PDF Document"}
-          </p>
-
-          {item.displayId && (
-            <p className="certificate-id">
-              ID: {item.displayId}
-            </p>
-          )}
-        </div>
-
+        {/* LEFT: QR CODE */}
         <div className="certificate-qr">
           {qr ? (
             <img
@@ -109,6 +98,35 @@ export default function CertificateCard({
           )}
         </div>
 
+        {/* CENTER: DOCUMENT DETAILS */}
+        <div className="certificate-info">
+          <h3>{item.title || "Untitled Document"}</h3>
+
+          <p className="certificate-filename">
+            {item.fileName || "PDF Document"}
+          </p>
+
+          {item.displayId && (
+            <p className="certificate-id">
+              ID: {item.displayId}
+            </p>
+          )}
+
+          {pdfPath !== "#" && (
+            <a
+              href={pdfPath}
+              className="certificate-url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {typeof window !== "undefined"
+                ? `${window.location.origin}${pdfPath}`
+                : pdfPath}
+            </a>
+          )}
+        </div>
+
+        {/* RIGHT: ACTION BUTTONS */}
         <div className="certificate-actions">
           <a
             href={pdfPath}
@@ -137,7 +155,8 @@ export default function CertificateCard({
             </button>
           )}
         </div>
+
       </div>
     </article>
   );
-}
+            }
