@@ -10,33 +10,21 @@ export default function CertificateCard({
   const [qr, setQr] = useState(initialQr || "");
   const [qrError, setQrError] = useState("");
 
-  // Use the unique document ID for both View PDF and QR.
-  // Keep the old filename route as fallback for older records.
+  // Same unique PDF viewer URL for button and QR.
   const pdfPath = item?.id
     ? `/pdf/${encodeURIComponent(item.id)}`
-    : item?.fileName
-      ? `/${encodeURIComponent(item.fileName)}`
-      : "#";
+    : "#";
 
   useEffect(() => {
     let cancelled = false;
 
     async function generateQR() {
-      if (initialQr) {
-        setQr(initialQr);
-        return;
-      }
-
-      if (!item?.fileName || typeof window === "undefined") {
+      if (!item?.id || typeof window === "undefined") {
         return;
       }
 
       try {
-        // QR and View PDF use exactly the same destination.
-        const pdfUrl = new URL(
-          pdfPath,
-          window.location.origin
-        ).toString();
+        const pdfUrl = `${window.location.origin}${pdfPath}`;
 
         const qrData = await QRCode.toDataURL(pdfUrl, {
           errorCorrectionLevel: "H",
@@ -66,7 +54,7 @@ export default function CertificateCard({
     return () => {
       cancelled = true;
     };
-  }, [item?.fileName, item?.id, initialQr, pdfPath]);
+  }, [item?.id]);
 
   function downloadQR() {
     if (!qr) return;
