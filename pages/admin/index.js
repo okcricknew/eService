@@ -2,7 +2,7 @@
 export async function getServerSideProps() {
   return {
     redirect: {
-      destination: "/admin/dashboar",
+      destination: "/admin/dashboard",
       permanent: false,
     },
   };
