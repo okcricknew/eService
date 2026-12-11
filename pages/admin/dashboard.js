@@ -314,7 +314,7 @@ export default function AdminDashboard({
           type="text"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="e.g. Certificate of Completion - Jane Doe"
+          placeholder="e.g. OkCrick.In"
           maxLength={200}
           required
         />
