@@ -1,9 +1,30 @@
 import { useState } from "react";
+import QRCode from "qrcode";
 import CertificateCard from "../../components/CertificateCard";
 
-export async function getServerSideProps() {
+const QR_OPTIONS = {
+  errorCorrectionLevel: "H",
+  margin: 2,
+  width: 320,
+  color: {
+    dark: "#000000",
+    light: "#ffffff",
+  },
+};
+
+export async function getServerSideProps({ req }) {
   try {
     const { adminDb } = await import("../../lib/firebaseAdmin");
+
+    // Same website origin used by View PDF and QR.
+    const protocol =
+      req.headers["x-forwarded-proto"]?.split(",")[0] || "https";
+
+    const host =
+      req.headers["x-forwarded-host"] ||
+      req.headers.host;
+
+    const origin = host ? `${protocol}://${host}` : "";
 
     const snapshot = await adminDb
       .collection("documents")
@@ -11,21 +32,48 @@ export async function getServerSideProps() {
       .limit(100)
       .get();
 
-    const initialDocuments = snapshot.docs.map((document) => {
-      const data = document.data();
+    const initialDocuments = await Promise.all(
+      snapshot.docs.map(async (document) => {
+        const data = document.data();
 
-      return {
-        id: document.id,
-        title: data.title || "Untitled Document",
-        fileName: data.fileName || "document.pdf",
-        publicId: data.publicId || "",
-        storageProvider: data.storageProvider || "",
-        downloadURL: data.downloadURL || "",
-        createdAt: data.createdAt?.toDate
-          ? data.createdAt.toDate().toISOString()
-          : null,
-      };
-    });
+        const item = {
+          id: document.id,
+          title: data.title || "Untitled Document",
+          fileName: data.fileName || "document.pdf",
+          publicId: data.publicId || "",
+          storageProvider: data.storageProvider || "",
+          downloadURL: data.downloadURL || "",
+          createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate().toISOString()
+            : null,
+        };
+
+        let initialQr = "";
+
+        if (origin && item.fileName) {
+          try {
+            const pdfUrl = `${origin}/${encodeURIComponent(
+              item.fileName
+            )}`;
+
+            initialQr = await QRCode.toDataURL(
+              pdfUrl,
+              QR_OPTIONS
+            );
+          } catch (qrError) {
+            console.error(
+              `QR generation error for ${item.fileName}:`,
+              qrError
+            );
+          }
+        }
+
+        return {
+          ...item,
+          initialQr,
+        };
+      })
+    );
 
     return {
       props: {
@@ -226,10 +274,31 @@ export default function AdminDashboard({
         createdAt: new Date().toISOString(),
       };
 
+      // Generate QR immediately for the newly uploaded PDF.
+      const pdfUrl = `${window.location.origin}/${encodeURIComponent(
+        newDocument.fileName
+      )}`;
+
+      let initialQr = "";
+
+      try {
+        initialQr = await QRCode.toDataURL(
+          pdfUrl,
+          QR_OPTIONS
+        );
+      } catch (qrError) {
+        console.error("QR generation error:", qrError);
+      }
+
+      const documentWithQr = {
+        ...newDocument,
+        initialQr,
+      };
+
       setItems((previous) => [
-        newDocument,
+        documentWithQr,
         ...previous.filter(
-          (item) => item.id !== newDocument.id
+          (item) => item.id !== documentWithQr.id
         ),
       ]);
 
@@ -378,6 +447,7 @@ export default function AdminDashboard({
             <CertificateCard
               key={item.id}
               item={item}
+              initialQr={item.initialQr || ""}
               onDelete={handleDelete}
               deleting={deletingId === item.id}
             />
@@ -390,4 +460,4 @@ export default function AdminDashboard({
       </footer>
     </main>
   );
-}
+          }
