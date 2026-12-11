@@ -300,16 +300,13 @@ export default function AdminDashboard({
     <main className="page-shell">
       <header className="topbar">
         <div>
-          <h1>OkCrick.In</h1>
-          <p className="subtitle">
-            Upload, manage and share your PDF documents
-          </p>
+          <h1>Certificate Admin</h1>
         </div>
       </header>
 
       <form className="upload-panel" onSubmit={handleUpload}>
         <label htmlFor="document-title">
-          Document Title
+          Title
         </label>
 
         <input
@@ -317,13 +314,13 @@ export default function AdminDashboard({
           type="text"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Enter document title"
+          placeholder="e.g. Certificate of Completion - Jane Doe"
           maxLength={200}
           required
         />
 
         <label htmlFor="pdf-file">
-          Select PDF File
+          PDF file
         </label>
 
         <input
@@ -336,10 +333,6 @@ export default function AdminDashboard({
           }
           required
         />
-
-        <p className="hint">
-          PDF only. Maximum file size: 10 MB.
-        </p>
 
         {error && (
           <p className="error-message" role="alert">
@@ -358,13 +351,13 @@ export default function AdminDashboard({
           className="primary-button"
           disabled={busy}
         >
-          {busy ? "Uploading PDF..." : "Upload & Generate QR"}
+          {busy ? "Uploading..." : "Upload & generate QR"}
         </button>
       </form>
 
       <section className="public-section">
         <h2>
-          Uploaded Documents ({items.length})
+          Uploaded certificates
         </h2>
 
         {serverError && (
@@ -393,7 +386,7 @@ export default function AdminDashboard({
       </section>
 
       <footer className="footer">
-        PDF QR Platform
+        Certificate Admin
       </footer>
     </main>
   );
