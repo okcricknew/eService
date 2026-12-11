@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 * {
   box-sizing: border-box;
 }
@@ -9,9 +7,9 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  font-family: 'Inter', sans-serif;
-  color: #172033;
-  background: #f4f6fb;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #222;
+  background: #ffffff;
 }
 
 body {
@@ -32,101 +30,97 @@ a {
   text-decoration: none;
 }
 
-/* =====================================
+/* ==================================
    MAIN PAGE
-===================================== */
+================================== */
 
 .page-shell {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1050px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 18px;
+  padding: 22px 24px;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   margin-bottom: 18px;
 }
 
 .topbar h1 {
   margin: 0;
-  color: #172554;
+  color: #222;
   font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -1px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .subtitle {
-  margin: 5px 0 0;
-  color: #64748b;
-  font-size: 12px;
+  display: none;
 }
 
-/* =====================================
-   UPLOAD PANEL
-===================================== */
+/* ==================================
+   UPLOAD FORM
+================================== */
 
 .upload-panel {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 18px;
-  margin-bottom: 24px;
+  width: 100%;
+  padding: 22px;
+  margin-bottom: 40px;
   background: #ffffff;
-  border: 1px solid #e5eaf3;
-  border-radius: 13px;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.045);
+  border: 1px solid #555;
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .upload-panel label {
-  margin-top: 3px;
-  color: #273449;
-  font-size: 12px;
-  font-weight: 700;
+  margin-top: 2px;
+  color: #222;
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .upload-panel input[type="text"] {
   width: 100%;
-  height: 41px;
-  padding: 0 11px;
-  color: #172033;
+  height: 42px;
+  padding: 0 12px;
+  color: #222;
   background: #ffffff;
-  border: 1px solid #dbe2ed;
-  border-radius: 8px;
+  border: 1px solid #555;
+  border-radius: 5px;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .upload-panel input[type="text"]:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  border-color: #111;
+  box-shadow: 0 0 0 1px #111;
 }
 
 .upload-panel input[type="file"] {
   width: 100%;
+  min-height: 42px;
   padding: 9px;
-  color: #475569;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
+  color: #222;
+  background: #ffffff;
+  border: 1px solid #555;
+  border-radius: 5px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .hint {
-  margin: -3px 0 5px;
-  color: #94a3b8;
-  font-size: 11px;
+  display: none;
 }
 
-/* =====================================
+/* ==================================
    BUTTONS
-===================================== */
+================================== */
 
 .primary-button,
 .view-button,
@@ -135,143 +129,148 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #222;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: center;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background 0.2s;
+  transition: background 0.15s, opacity 0.15s;
 }
 
 .primary-button {
-  min-height: 41px;
+  align-self: flex-start;
+  min-height: 42px;
+  padding: 7px 15px;
   color: #ffffff;
-  background: linear-gradient(135deg, #4f46e5, #2563eb);
+  background: #000000;
+  border-color: #000000;
 }
 
-.primary-button:hover,
+.primary-button:hover {
+  background: #333333;
+}
+
+.view-button {
+  color: #222;
+  background: #ffffff;
+}
+
+.download-button {
+  color: #222;
+  background: #ffffff;
+}
+
+.delete-button {
+  color: #dc3545;
+  background: #ffffff;
+  border-color: #dc3545;
+}
+
 .view-button:hover,
-.download-button:hover,
+.download-button:hover {
+  background: #f3f3f3;
+}
+
 .delete-button:hover {
-  transform: translateY(-1px);
+  background: #fff4f4;
 }
 
 .primary-button:disabled,
 .download-button:disabled,
 .delete-button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
-/* =====================================
+/* ==================================
    MESSAGES
-===================================== */
+================================== */
 
 .error-message,
 .success-message {
-  margin: 3px 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 12px;
+  margin: 4px 0;
+  padding: 9px 11px;
+  border-radius: 5px;
+  font-size: 13px;
 }
 
 .error-message {
   color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #fff1f1;
+  border: 1px solid #f3b4b4;
 }
 
 .success-message {
   color: #15803d;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #f0fff4;
+  border: 1px solid #b7e4c7;
 }
 
-/* =====================================
-   DOCUMENT SECTION
-===================================== */
+/* ==================================
+   UPLOADED DOCUMENTS
+================================== */
 
 .public-section h2 {
-  margin: 0 0 13px;
-  color: #172554;
-  font-size: 18px;
-  font-weight: 800;
+  margin: 0 0 17px;
+  color: #222;
+  font-size: 20px;
+  font-weight: 400;
 }
 
 .message {
-  padding: 20px;
-  color: #64748b;
+  padding: 18px;
+  color: #555;
   text-align: center;
   background: #ffffff;
-  border: 1px solid #e5eaf3;
-  border-radius: 10px;
-  font-size: 13px;
+  border: 1px solid #777;
+  border-radius: 7px;
+  font-size: 14px;
 }
-
-/* Desktop, tablet and mobile: single column */
 
 .certificate-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: 100%;
-  max-width: 850px;
 }
 
-/* =====================================
+/* ==================================
    CERTIFICATE CARD
-===================================== */
+================================== */
 
 .certificate-card {
+  width: 100%;
   min-width: 0;
-  padding: 13px;
-  overflow: hidden;
+  padding: 12px;
   background: #ffffff;
-  border: 1px solid #e5eaf3;
-  border-radius: 12px;
-  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+  border: 1px solid #777;
+  border-radius: 7px;
+  box-shadow: none;
 }
 
-/* QR LEFT, DOCUMENT DETAILS RIGHT */
+/*
+  3 columns:
+  1. QR
+  2. Document details
+  3. Buttons
+*/
 
 .certificate-card-content {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
   align-items: center;
-}
-
-.certificate-info {
-  grid-column: 2;
-  grid-row: 1;
+  column-gap: 12px;
+  width: 100%;
   min-width: 0;
 }
 
-.certificate-info h3 {
-  margin: 0;
-  color: #172554;
-  font-size: 13px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
-
-.certificate-filename {
-  margin: 5px 0 0;
-  color: #64748b;
-  font-size: 10px;
-  overflow-wrap: anywhere;
-}
-
-.certificate-id {
-  margin: 4px 0 0;
-  color: #94a3b8;
-  font-size: 10px;
-}
-
-/* QR LEFT SIDE */
+/* ==================================
+   QR LEFT
+================================== */
 
 .certificate-qr {
   display: flex;
@@ -279,21 +278,19 @@ a {
   justify-content: center;
   grid-column: 1;
   grid-row: 1;
-  justify-self: start;
-  width: 90px;
-  min-height: 90px;
-  padding: 5px;
+  width: 68px;
+  height: 68px;
+  padding: 2px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
 }
 
 .certificate-qr img {
   display: block;
   width: 100%;
-  max-width: 80px;
-  height: auto;
-  aspect-ratio: 1;
+  height: 100%;
+  max-width: 68px;
   object-fit: contain;
 }
 
@@ -302,65 +299,113 @@ a {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 78px;
-  padding: 5px;
-  color: #94a3b8;
+  height: 68px;
+  color: #777;
   text-align: center;
   font-size: 9px;
+  overflow-wrap: anywhere;
 }
 
-/* =====================================
-   CARD ACTIONS
-===================================== */
+/* ==================================
+   DOCUMENT INFORMATION
+================================== */
+
+.certificate-info {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.certificate-info h3 {
+  margin: 0 0 3px;
+  color: #222;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.certificate-filename {
+  margin: 2px 0;
+  color: #666;
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.certificate-id {
+  margin: 3px 0;
+  color: #777;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.certificate-url {
+  display: block;
+  max-width: 100%;
+  margin-top: 3px;
+  color: #1769aa;
+  font-size: 11px;
+  line-height: 1.4;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* ==================================
+   ACTIONS RIGHT
+================================== */
 
 .certificate-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  grid-column: 1 / -1;
-  padding-top: 2px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  grid-column: 3;
+  grid-row: 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
 }
 
-.view-button {
-  color: #ffffff;
-  background: #2563eb;
+.certificate-actions .view-button {
+  width: 76px;
+  min-width: 76px;
 }
 
-.download-button {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+.certificate-actions .download-button {
+  width: 96px;
+  min-width: 96px;
 }
 
-.delete-button {
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+.certificate-actions .delete-button {
+  width: 68px;
+  min-width: 68px;
 }
 
-/* =====================================
+/* ==================================
    FOOTER
-===================================== */
+================================== */
 
 .footer {
-  padding: 20px 10px 10px;
-  margin-top: 22px;
-  color: #94a3b8;
+  padding: 22px 10px 10px;
+  margin-top: 25px;
+  color: #777;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 
-/* =====================================
+/* ==================================
    PDF VIEWER
-   Original viewer styles preserved
-===================================== */
+================================== */
 
 .pdf-viewer-page {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   padding: 20px;
-  background: #f1f5f9;
+  background: #ffffff;
 }
 
 .pdf-viewer-header {
@@ -373,8 +418,8 @@ a {
   margin: 0 auto 16px;
   padding: 16px 20px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid #777;
+  border-radius: 8px;
 }
 
 .pdf-viewer-title {
@@ -384,15 +429,15 @@ a {
 
 .pdf-viewer-title h1 {
   margin: 0;
-  color: #172554;
+  color: #222;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .pdf-viewer-title p {
   margin: 6px 0 0;
-  color: #64748b;
+  color: #666;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -405,8 +450,8 @@ a {
   margin: 0 auto;
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
 }
 
 .pdf-frame {
@@ -432,44 +477,167 @@ a {
 }
 
 .pdf-error-page h1 {
-  color: #172554;
+  color: #222;
   font-size: 25px;
 }
 
 .pdf-error-page p {
-  color: #64748b;
+  color: #666;
   font-size: 14px;
 }
 
 .pdf-error-page a {
   margin-top: 12px;
-  color: #2563eb;
-  font-weight: 700;
+  color: #1769aa;
+  font-weight: 600;
 }
 
-/* =====================================
-   TABLET
-===================================== */
+/* ==================================
+   DESKTOP
+================================== */
+
+@media (min-width: 761px) {
+  .page-shell {
+    padding: 24px 30px;
+  }
+
+  .certificate-card {
+    padding: 13px 16px;
+  }
+
+  .certificate-card-content {
+    grid-template-columns: 76px minmax(120px, 1fr) auto;
+    column-gap: 14px;
+  }
+
+  .certificate-qr {
+    width: 76px;
+    height: 76px;
+  }
+
+  .certificate-qr img {
+    max-width: 76px;
+  }
+
+  .certificate-info h3 {
+    font-size: 14px;
+  }
+
+  .certificate-filename,
+  .certificate-url {
+    font-size: 11px;
+  }
+}
+
+/* ==================================
+   MOBILE
+================================== */
 
 @media (max-width: 760px) {
   .page-shell {
-    padding: 16px 13px;
+    padding: 18px 14px;
+  }
+
+  .topbar {
+    margin-bottom: 18px;
   }
 
   .topbar h1 {
-    font-size: 23px;
+    font-size: 22px;
   }
 
   .upload-panel {
-    padding: 15px;
+    padding: 16px;
+    margin-bottom: 32px;
+    gap: 8px;
+    border-radius: 7px;
+  }
+
+  .upload-panel input[type="text"],
+  .upload-panel input[type="file"] {
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .primary-button {
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .public-section h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
   }
 
   .certificate-list {
     grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
   }
 
   .certificate-card {
-    padding: 12px;
+    padding: 9px;
+  }
+
+  .certificate-card-content {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    column-gap: 7px;
+  }
+
+  .certificate-qr {
+    width: 58px;
+    height: 58px;
+  }
+
+  .certificate-qr img {
+    max-width: 58px;
+  }
+
+  .qr-placeholder {
+    height: 58px;
+    font-size: 8px;
+  }
+
+  .certificate-info h3 {
+    font-size: 12px;
+  }
+
+  .certificate-filename,
+  .certificate-url {
+    font-size: 10px;
+  }
+
+  .certificate-id {
+    font-size: 9px;
+  }
+
+  .certificate-actions {
+    gap: 4px;
+  }
+
+  .certificate-actions .view-button {
+    width: 48px;
+    min-width: 48px;
+  }
+
+  .certificate-actions .download-button {
+    width: 61px;
+    min-width: 61px;
+  }
+
+  .certificate-actions .delete-button {
+    width: 46px;
+    min-width: 46px;
+  }
+
+  .certificate-actions .view-button,
+  .certificate-actions .download-button,
+  .certificate-actions .delete-button {
+    min-height: 36px;
+    padding: 4px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .pdf-viewer-page {
@@ -477,7 +645,7 @@ a {
   }
 
   .pdf-viewer-header {
-    padding: 14px;
+    padding: 12px;
   }
 
   .pdf-frame {
@@ -486,86 +654,65 @@ a {
   }
 }
 
-/* =====================================
-   MOBILE
-===================================== */
+/* ==================================
+   SMALL MOBILE
+================================== */
 
-@media (max-width: 420px) {
+@media (max-width: 360px) {
   .page-shell {
-    padding: 12px 10px;
-  }
-
-  .topbar h1 {
-    font-size: 21px;
-  }
-
-  .subtitle {
-    font-size: 11px;
-  }
-
-  .upload-panel {
-    padding: 13px;
-    gap: 8px;
-    margin-bottom: 19px;
-  }
-
-  .certificate-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
+    padding: 14px 9px;
   }
 
   .certificate-card {
-    padding: 11px;
+    padding: 7px;
   }
 
   .certificate-card-content {
-    grid-template-columns: 82px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 51px minmax(0, 1fr) auto;
+    column-gap: 5px;
   }
 
   .certificate-qr {
-    width: 82px;
-    min-height: 82px;
-    padding: 4px;
+    width: 51px;
+    height: 51px;
   }
 
   .certificate-qr img {
-    max-width: 74px;
-  }
-
-  .qr-placeholder {
-    min-height: 70px;
+    max-width: 51px;
   }
 
   .certificate-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    gap: 3px;
   }
 
-  .certificate-actions button,
-  .certificate-actions a {
-    min-height: 32px;
-    padding: 0 7px;
-    font-size: 10px;
+  .certificate-actions .view-button {
+    width: 43px;
+    min-width: 43px;
   }
 
-  .pdf-viewer-header {
-    align-items: stretch;
+  .certificate-actions .download-button {
+    width: 54px;
+    min-width: 54px;
   }
 
-  .pdf-viewer-header .primary-button,
-  .pdf-viewer-header .download-button {
-    flex: 1;
+  .certificate-actions .delete-button {
+    width: 42px;
+    min-width: 42px;
   }
 
-  .pdf-frame {
-    height: 70vh;
-    min-height: 400px;
+  .certificate-actions .view-button,
+  .certificate-actions .download-button,
+  .certificate-actions .delete-button {
+    font-size: 9px;
+    padding: 3px;
   }
 
-  .footer {
-    margin-top: 18px;
-    padding-top: 16px;
+  .certificate-info h3 {
+    font-size: 11px;
   }
-}
+
+  .certificate-filename,
+  .certificate-url {
+    font-size: 9px;
+  }
+  }
