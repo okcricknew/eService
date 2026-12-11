@@ -300,7 +300,7 @@ export default function AdminDashboard({
     <main className="page-shell">
       <header className="topbar">
         <div>
-          <h1>PDF QR Admin</h1>
+          <h1>OkCrick.In</h1>
           <p className="subtitle">
             Upload, manage and share your PDF documents
           </p>
