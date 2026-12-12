@@ -30,7 +30,7 @@ export default function CertificateCard({
       try {
         const pdfUrl = `${window.location.origin}/${encodeURIComponent(
           item.fileName
-        )}`;
+        )}?download=1`;
 
         const qrData = await QRCode.toDataURL(pdfUrl, {
           errorCorrectionLevel: "H",
@@ -159,4 +159,4 @@ export default function CertificateCard({
       </div>
     </article>
   );
-            }
+}
