@@ -1,4 +1,3 @@
-
 import Head from "next/head";
 import { adminDb } from "../lib/firebaseAdmin";
 
@@ -160,4 +159,4 @@ export default function PDFViewer({ document, loadError }) {
       </main>
     </>
   );
-    }
+          }
