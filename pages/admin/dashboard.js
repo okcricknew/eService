@@ -13,6 +13,18 @@ const QR_OPTIONS = {
 };
 
 export async function getServerSideProps({ req }) {
+  const { verifyAdminRequest } = await import("../../lib/adminAuth");
+  const adminUser = await verifyAdminRequest(req);
+
+  if (!adminUser) {
+    return {
+      redirect: {
+        destination: "/admin/login",
+        permanent: false,
+      },
+    };
+  }
+
   try {
     const { adminDb } = await import("../../lib/firebaseAdmin");
 
@@ -54,7 +66,7 @@ export async function getServerSideProps({ req }) {
           try {
             const pdfUrl = `${origin}/${encodeURIComponent(
               item.fileName
-            )}`;
+            )}?download=1`;
 
             initialQr = await QRCode.toDataURL(
               pdfUrl,
@@ -127,6 +139,17 @@ export default function AdminDashboard({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [fileInputKey, setFileInputKey] = useState(0);
+
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/session", {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+    } finally {
+      window.location.href = "/admin/login";
+    }
+  }
 
   async function handleUpload(event) {
     event.preventDefault();
@@ -277,7 +300,7 @@ export default function AdminDashboard({
       // Generate QR immediately for the newly uploaded PDF.
       const pdfUrl = `${window.location.origin}/${encodeURIComponent(
         newDocument.fileName
-      )}`;
+      )}?download=1`;
 
       let initialQr = "";
 
@@ -371,6 +394,13 @@ export default function AdminDashboard({
         <div>
           <h1>Certificate Admin</h1>
         </div>
+        <button
+          type="button"
+          className="logout-button"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
       </header>
 
       <form className="upload-panel" onSubmit={handleUpload}>
@@ -460,4 +490,5 @@ export default function AdminDashboard({
       </footer>
     </main>
   );
-          }
+  }
+            
