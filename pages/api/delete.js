@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../lib/adminAuth";
 import crypto from "crypto";
 import { adminDb } from "../../lib/firebaseAdmin";
 
@@ -24,6 +25,10 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return sendError(res, 405, "Method not allowed.");
+  }
+
+  if (!(await requireAdmin(req, res))) {
+    return;
   }
 
   try {
