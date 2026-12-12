@@ -1,4 +1,3 @@
-
 import { adminDb } from "../../../lib/firebaseAdmin";
 
 function sendError(res, status, message) {
@@ -100,9 +99,11 @@ export default async function handler(req, res) {
     res.status(pdfResponse.status);
 
     res.setHeader("Content-Type", "application/pdf");
+    const forceDownload = req.query.download === "1";
+
     res.setHeader(
       "Content-Disposition",
-      `inline; filename="${pdfName}"`
+      `${forceDownload ? "attachment" : "inline"}; filename="${pdfName}"`
     );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Accept-Ranges", "bytes");
