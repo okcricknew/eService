@@ -1,4 +1,3 @@
-
 export async function getServerSideProps() {
   return {
     redirect: {
