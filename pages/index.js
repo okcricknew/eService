@@ -18,8 +18,8 @@ export default function Home() {
           <div className="home-brand">
             <span className="home-brand-mark">e</span>
             <div>
-              <strong>eDistrict Odisha</strong>
-              <span>Government of Odisha</span>
+              <strong>eDistrictsOdisha.In</strong>
+              <span>Odisha's Digital Service</span>
             </div>
           </div>
 
