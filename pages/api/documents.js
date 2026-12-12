@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../lib/adminAuth";
 import { adminDb } from "../../lib/firebaseAdmin";
 
 export default async function handler(req, res) {
@@ -8,6 +9,10 @@ export default async function handler(req, res) {
       success: false,
       message: "Method not allowed.",
     });
+  }
+
+  if (!(await requireAdmin(req, res))) {
+    return;
   }
 
   try {
