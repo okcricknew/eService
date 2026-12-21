@@ -23,16 +23,21 @@ export default function CertificateCard({
         return;
       }
 
-      if (!item?.fileName || typeof window === "undefined") {
+      if (!item?.id || typeof window === "undefined") {
         return;
       }
 
       try {
+        const title = String(item.title || "Untitled Document")
+          .replace(/[\r\n]+/g, " ")
+          .trim();
+        const documentId = String(item.id).trim();
         const pdfUrl = `${window.location.origin}/${encodeURIComponent(
-          item.fileName
-        )}?download=1`;
+          documentId
+        )}`;
+        const qrContent = `${title}\n${pdfUrl}`;
 
-        const qrData = await QRCode.toDataURL(pdfUrl, {
+        const qrData = await QRCode.toDataURL(qrContent, {
           errorCorrectionLevel: "H",
           margin: 2,
           width: 320,
@@ -60,7 +65,7 @@ export default function CertificateCard({
     return () => {
       cancelled = true;
     };
-  }, [item?.fileName, initialQr]);
+  }, [item?.id, item?.title, initialQr]);
 
   function downloadQR() {
     if (!qr) return;
