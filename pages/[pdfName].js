@@ -44,7 +44,13 @@ export async function getServerSideProps(context) {
         .get();
 
       if (documentSnapshot.exists) {
-        data = documentSnapshot.data();
+        // Unique QR URLs download the PDF directly without rendering the viewer.
+        return {
+          redirect: {
+            destination: `/api/pdf/${encodeURIComponent(routeValue)}?download=1`,
+            permanent: false,
+          },
+        };
       }
     } else if (/^[a-zA-Z0-9._-]{1,120}\.pdf$/i.test(routeValue)) {
       const snapshot = await adminDb
