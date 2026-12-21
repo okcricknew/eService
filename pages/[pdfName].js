@@ -26,45 +26,59 @@ function isAllowedPDFURL(value) {
 }
 
 export async function getServerSideProps(context) {
-  const pdfName = context.params.pdfName;
+  const routeValue = context.params.pdfName;
 
-  if (
-    typeof pdfName !== "string" ||
-    !/^[a-zA-Z0-9._-]{1,120}\.pdf$/i.test(pdfName)
-  ) {
+  if (typeof routeValue !== "string") {
     return { notFound: true };
   }
 
   try {
-    const snapshot = await adminDb
-      .collection("documents")
-      .where("fileName", "==", pdfName)
-      .limit(10)
-      .get();
+    let data = null;
 
-    if (snapshot.empty) {
+    // New QR links use the unique document ID at the root URL: /uniqueId.
+    // Existing filename-based links continue to work unchanged.
+    if (/^[a-zA-Z0-9-]{1,150}$/.test(routeValue)) {
+      const documentSnapshot = await adminDb
+        .collection("documents")
+        .doc(routeValue)
+        .get();
+
+      if (documentSnapshot.exists) {
+        data = documentSnapshot.data();
+      }
+    } else if (/^[a-zA-Z0-9._-]{1,120}\.pdf$/i.test(routeValue)) {
+      const snapshot = await adminDb
+        .collection("documents")
+        .where("fileName", "==", routeValue)
+        .limit(10)
+        .get();
+
+      if (snapshot.empty) {
+        return { notFound: true };
+      }
+
+      // If filenames are duplicated, select the newest document.
+      const matchingDocuments = snapshot.docs
+        .map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }))
+        .sort((a, b) => {
+          const dateA = a.createdAt?.toDate
+            ? a.createdAt.toDate().getTime()
+            : 0;
+
+          const dateB = b.createdAt?.toDate
+            ? b.createdAt.toDate().getTime()
+            : 0;
+
+          return dateB - dateA;
+        });
+
+      data = matchingDocuments[0];
+    } else {
       return { notFound: true };
     }
-
-    // If filenames are duplicated, select the newest document.
-    const matchingDocuments = snapshot.docs
-      .map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }))
-      .sort((a, b) => {
-        const dateA = a.createdAt?.toDate
-          ? a.createdAt.toDate().getTime()
-          : 0;
-
-        const dateB = b.createdAt?.toDate
-          ? b.createdAt.toDate().getTime()
-          : 0;
-
-        return dateB - dateA;
-      });
-
-    const data = matchingDocuments[0];
 
     if (
       !data ||
@@ -78,13 +92,13 @@ export async function getServerSideProps(context) {
       props: {
         document: {
           title: data.title || "PDF Document",
-          fileName: data.fileName || pdfName,
+          fileName: data.fileName || "document.pdf",
           downloadURL: data.downloadURL,
         },
       },
     };
   } catch (error) {
-    console.error("PDF filename viewer error:", error);
+    console.error("PDF viewer error:", error);
 
     return {
       props: {
@@ -159,4 +173,4 @@ export default function PDFViewer({ document, loadError }) {
       </main>
     </>
   );
-          }
+}
