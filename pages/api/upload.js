@@ -88,7 +88,10 @@ export default async function handler(req, res) {
         );
       }
 
-      const documentId = crypto.randomUUID();
+      // Short, high-entropy ID used in the public root URL and QR code.
+      const documentId = crypto.randomBytes(8)
+        .toString("hex")
+        .slice(0, 12);
       const timestamp = Math.floor(Date.now() / 1000);
       const folder = "eservice/pdfs";
       const publicId = `${documentId}.pdf`;
@@ -222,4 +225,4 @@ export default async function handler(req, res) {
       error.message || "PDF upload failed."
     );
   }
-}
+      }
