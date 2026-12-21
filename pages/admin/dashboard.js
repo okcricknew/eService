@@ -12,6 +12,17 @@ const QR_OPTIONS = {
   },
 };
 
+function createQRContent(item, origin) {
+  const title = String(item?.title || "Untitled Document")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
+  const documentId = String(item?.id || "").trim();
+  const pdfUrl = `${origin}/${encodeURIComponent(documentId)}`;
+
+  // Keep only the document title and unique document URL.
+  return `${title}\n${pdfUrl}`;
+}
+
 export async function getServerSideProps({ req }) {
   const { verifyAdminRequest } = await import("../../lib/adminAuth");
   const adminUser = await verifyAdminRequest(req);
@@ -62,14 +73,12 @@ export async function getServerSideProps({ req }) {
 
         let initialQr = "";
 
-        if (origin && item.fileName) {
+        if (origin && item.id) {
           try {
-            const pdfUrl = `${origin}/${encodeURIComponent(
-              item.fileName
-            )}?download=1`;
+            const qrContent = createQRContent(item, origin);
 
             initialQr = await QRCode.toDataURL(
-              pdfUrl,
+              qrContent,
               QR_OPTIONS
             );
           } catch (qrError) {
@@ -298,15 +307,16 @@ export default function AdminDashboard({
       };
 
       // Generate QR immediately for the newly uploaded PDF.
-      const pdfUrl = `${window.location.origin}/${encodeURIComponent(
-        newDocument.fileName
-      )}?download=1`;
+      const qrContent = createQRContent(
+        newDocument,
+        window.location.origin
+      );
 
       let initialQr = "";
 
       try {
         initialQr = await QRCode.toDataURL(
-          pdfUrl,
+          qrContent,
           QR_OPTIONS
         );
       } catch (qrError) {
@@ -490,5 +500,4 @@ export default function AdminDashboard({
       </footer>
     </main>
   );
-  }
-            
+        }
