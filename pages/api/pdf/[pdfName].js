@@ -18,23 +18,44 @@ export default async function handler(req, res) {
 
     if (
       typeof pdfName !== "string" ||
-      !/^[a-zA-Z0-9._-]{1,120}$/i.test(pdfName) ||
-      !pdfName.toLowerCase().endsWith(".pdf")
+      !/^[a-zA-Z0-9._-]{1,120}$/i.test(pdfName)
     ) {
-      return sendError(res, 400, "Invalid PDF filename.");
+      return sendError(res, 400, "Invalid PDF identifier.");
     }
 
-    const snapshot = await adminDb
-      .collection("documents")
-      .where("fileName", "==", pdfName)
-      .limit(1)
-      .get();
+    let data = null;
+    let actualFileName = "document.pdf";
 
-    if (snapshot.empty) {
+    // New QR URLs use the short Firestore document ID.
+    if (/^[a-f0-9]{12}$/i.test(pdfName)) {
+      const documentSnapshot = await adminDb
+        .collection("documents")
+        .doc(pdfName)
+        .get();
+
+      if (documentSnapshot.exists) {
+        data = documentSnapshot.data();
+        actualFileName = data.fileName || actualFileName;
+      }
+    }
+
+    // Keep the existing filename-based API route working for older links.
+    if (!data && pdfName.toLowerCase().endsWith(".pdf")) {
+      const snapshot = await adminDb
+        .collection("documents")
+        .where("fileName", "==", pdfName)
+        .limit(1)
+        .get();
+
+      if (!snapshot.empty) {
+        data = snapshot.docs[0].data();
+        actualFileName = data.fileName || pdfName;
+      }
+    }
+
+    if (!data) {
       return sendError(res, 404, "PDF not found.");
     }
-
-    const data = snapshot.docs[0].data();
 
     if (
       !data ||
@@ -103,7 +124,7 @@ export default async function handler(req, res) {
 
     res.setHeader(
       "Content-Disposition",
-      `${forceDownload ? "attachment" : "inline"}; filename="${pdfName}"`
+      `${forceDownload ? "attachment" : "inline"}; filename="${actualFileName}"`
     );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Accept-Ranges", "bytes");
